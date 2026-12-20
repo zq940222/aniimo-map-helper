@@ -6,6 +6,10 @@ Overlay update: black map voids are transparent and dark terrain backdrops are r
 
 # Aniimo Map Navigator
 
+### Optional phone map in this fork
+
+Copy [phone-map](phone-map/) next to the launcher if using the upstream v0.4.3 ZIP. Portable builds from this fork include it. Keep the desktop page and overlay running, launch `phone-map/start.cmd`, then scan the QR code on a phone connected to the same trusted LAN. The companion serves a read-only map and player position over plain HTTP. Keep the link private and press Ctrl+C in the companion window to stop sharing.
+
 A local map companion for Aniimo's Egg Heist mode on Windows 10/11 x64.
 
 ## Quick start

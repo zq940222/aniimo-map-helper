@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b191e">
+<title>地宫地图 · 伊莫</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b191e;color:#f6faf4;font:15px system-ui,sans-serif;height:100vh;height:100dvh;
+ display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,footer{display:flex;align-items:center;gap:12px;padding:18px max(20px,env(safe-area-inset-left))}
+header svg{color:#76e5be;width:32px}
+h1{margin:0;font-size:21px;letter-spacing:.025em}
+#status{margin-left:auto;color:#f4cb81;font-size:13px}
+#status::before{content:'';display:inline-block;width:7px;height:7px;margin:0 7px 2px 0;background:currentColor;border-radius:50%}
+#status.live{color:#76e5be}
+main{position:relative;overflow:hidden;background-color:#12262c;
+ background-image:linear-gradient(#a9eede08 1px,transparent 1px),linear-gradient(90deg,#a9eede08 1px,transparent 1px);
+ background-size:28px 28px;border-block:1px solid #253e42;touch-action:none}
+#sheet{position:absolute;transform-origin:0 0}
+img{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+#pin{position:absolute;translate:-50% -50%;width:17px;height:17px;background:#20ffd2;border:3px solid #fff;
+ border-radius:50%;box-shadow:0 0 0 3px #062724,0 0 0 11px #63ffcf4a}
+#pin.old{background:#e9ac45;box-shadow:0 0 0 3px #31200c,0 0 0 10px #ffb35645}
+#hint{position:absolute;inset:0;margin:auto;height:fit-content;text-align:center;color:#cee4df;line-height:1.8;padding:28px}
+#hint svg{width:60px;display:block;color:#71c6b4;margin:0 auto 16px}
+footer{color:#bad2d1;font-size:13px}
+button{cursor:pointer;background:#203b40;color:#effffa;border:1px solid #395359;border-radius:12px;height:44px;min-width:44px;font:inherit}
+button:first-of-type{margin-left:auto;padding:0 14px}
+button:disabled{opacity:.45}
+@media(orientation:landscape) and (max-height:550px){
+ header,footer{padding-block:6px}h1{font-size:17px}footer{position:absolute;right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom)}
+ footer span{background:#0b191ee0;padding:5px;border-radius:6px}}
+</style>
+<header>
+ <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="m22 8-3 11-9 5 3-11Z"/><path d="m22 8-9 5 6 6Z" fill="currentColor"/></svg>
+ <h1 id="title">地宫地图</h1><span id="status" role="status">连接中</span>
+</header>
+<main>
+ <div id="sheet" hidden><img alt="当前地宫全图"><i id="pin" hidden></i></div>
+ <div id="hint">
+  <svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m5 15 17-7 16 7 17-7v37l-17 7-16-7-17 7zM22 8v37m16-30v37"/><path d="m12 34 12-9 11 9 11-10" stroke-dasharray="3 3"/><circle cx="46" cy="23" r="3" fill="currentColor"/></svg>
+  <span>正在连接电脑助手…</span>
+ </div>
+</main>
+<footer><span id="detail">伊莫 · 抢蛋大作战</span>
+ <button id="fit" disabled>全图</button><button id="minus" aria-label="缩小" disabled>−</button><button id="plus" aria-label="放大" disabled>＋</button>
+</footer>
+<script>
+const $ = selector => document.querySelector(selector)
+const area = $('main'), sheet = $('#sheet'), pin = $('#pin'), statusText = $('#status')
+const token = location.hash.slice(1)
+let current = '', zoom = 1, dx = 0, dy = 0
+const points = new Map()
+function place() {
+  const img = $('img')
+  if (sheet.hidden || !img.naturalWidth) return
+  const w = area.clientWidth, h = area.clientHeight
+  const scale = Math.min(w/img.naturalWidth, h/img.naturalHeight) * zoom
+  const width = img.naturalWidth*scale, height = img.naturalHeight*scale
+  const clamp = (p, size) => Math.sign(p)*Math.min(Math.abs(p), Math.max(0, size/2))
+  dx = clamp(dx,width-w)
+  dy = clamp(dy,height-h)
+  Object.assign(sheet.style, {width:width+'px',height:height+'px',
+    transform:'translate('+((w-width)/2+dx)+'px,'+((h-height)/2+dy)+'px)'})
+}
+function changeZoom(target, x=0, y=0) {
+  const next = Math.min(6,Math.max(1,target))
+  dx = x+(dx-x)*next/zoom
+  dy = y+(dy-y)*next/zoom
+  zoom = next
+  place()
+}
+$('#fit').onclick = () => changeZoom(1)
+$('#minus').onclick = () => changeZoom(zoom/1.5)
+$('#plus').onclick = () => changeZoom(zoom*1.5)
+new ResizeObserver(place).observe(area)
+function distance() {
+  const [a,b] = points.values()
+  return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
+}
+area.onpointerdown = e => {
+  if (sheet.hidden) return
+  area.setPointerCapture(e.pointerId)
+  points.set(e.pointerId,e)
+}
+area.onlostpointercapture = e => points.delete(e.pointerId)
+area.onpointermove = e => {
+  const before = points.get(e.pointerId)
+  if (!before) return
+  const old = points.size===2 && distance()
+  points.set(e.pointerId,e)
+  if (old) {
+    const [a,b] = points.values(), r = area.getBoundingClientRect()
+    changeZoom(zoom*distance()/old,(a.clientX+b.clientX-r.left-r.right)/2,
+      (a.clientY+b.clientY-r.top-r.bottom)/2)
+  } else {
+    dx += e.clientX-before.clientX
+    dy += e.clientY-before.clientY
+    place()
+  }
+}
+const messages = {
+  offline:['助手离线','请在电脑上启动地宫领航，页面会自动重连。'],
+  disabled:['未同步','请在电脑助手中开启「游戏悬浮窗」。'],
+  waiting:['等待识别','进入地宫后打开游戏大地图，露出黄门、蓝门和入口附近的房间。'],
+  denied:['需要配对','请扫描电脑上的最新二维码。'],
+  reconnect:['连接中','请检查手机和电脑是否在同一局域网，正在重连。']
+}
+function blank(state) {
+  current = ''
+  sheet.hidden = true
+  $('#hint').hidden = false
+  $('#title').textContent = '地宫地图'
+  statusText.className = ''
+  statusText.textContent = messages[state][0]
+  $('#hint span').textContent = messages[state][1]
+  $('#detail').textContent = '伊莫 · 抢蛋大作战'
+  document.querySelectorAll('button').forEach(b => b.disabled=true)
+}
+async function render(frame) {
+  if (frame.state!=='map') return blank(frame.state)
+  if (frame.image) {
+    const map = new Image()
+    map.alt = frame.name+'全图'
+    map.src = 'data:image/png;base64,' + frame.image
+    await map.decode()
+    $('img').replaceWith(map)
+    if ($('#title').textContent !== frame.name) { zoom=1; dx=dy=0 }
+    current = frame.key
+    sheet.hidden=false
+    $('#hint').hidden=true
+    $('#title').textContent=frame.name
+    document.querySelectorAll('button').forEach(b => b.disabled=false)
+    place()
+  }
+  const p = frame.player, stale = frame.age>=10
+  statusText.textContent = stale ? '暂无新画面' : '已同步'
+  statusText.className = stale ? '' : 'live'
+  pin.hidden = !p
+  if (p) {
+    pin.style.left=p.x*100+'%'
+    pin.style.top=p.y*100+'%'
+    pin.classList.toggle('old',p.held || stale)
+  }
+  $('#detail').textContent = !p ? '等待角色定位' : p.held || stale ? '上次位置' :
+    /手动|manual/i.test(p.label) ? '手动位置' : '你的位置'
+}
+async function poll() {
+  if (!token) return blank('denied')
+  const controller = new AbortController()
+  const timeout = setTimeout(()=>controller.abort(),8000)
+  try {
+    const response = await fetch('/frame',{signal:controller.signal,
+      headers:{Authorization:'Bearer '+token,'X-Map-Key':current}})
+    if (response.status===403) return blank('denied')
+    if (!response.ok) throw Error()
+    await render(await response.json())
+  } catch { blank('reconnect') }
+  finally { clearTimeout(timeout) }
+  setTimeout(poll,document.hidden?2000:500)
+}
+poll()
+</script>
+</html>

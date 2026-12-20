@@ -16,6 +16,10 @@ OUTPUT=ROOT/'portable'/'aniimo_map_helper_v0.4.3'
 if OUTPUT.exists(): raise SystemExit('Output exists; choose a new version before rebuilding.')
 APP=OUTPUT/'app'; RUNTIME=OUTPUT/'runtime'
 APP.mkdir(parents=True); (RUNTIME/'Lib/site-packages').mkdir(parents=True)
+PHONE = OUTPUT / 'phone-map'
+PHONE.mkdir()
+for name in ('bridge.py', 'index.html', 'start.cmd', 'README.md'):
+    shutil.copy2(ROOT / 'phone-map' / name, PHONE / name)
 for name in ('field_notes.py','field-notes.js','route-goals.js','hotkeys.py','hotkey-settings.js','native_capture.py','capture_process.py','server.py','image_io.py','matcher.py','loot_detector.py','door_matcher.py','player.py','minimap.py','relocalizer.py','route_planner.py','overlay_bridge.py','overlay_window.py','index.html','app.js','assist.js','i18n.js','style.css'):
     shutil.copy2(ROOT/name,APP/name)
 (APP/'data').mkdir()
@@ -75,6 +79,7 @@ shutil.copy2(ROOT/'更新说明.txt',OUTPUT/'更新说明.txt')
 3. 建议使用 Chrome 或 Edge。点击“本地采集”，选择伊莫窗口并连接。实时画面统一使用本地采集，仍可导入截图；图像只在本机处理。
 4. 进入地宫后打开大地图，确认地图和角色位置；关闭后由小地图继续追踪。
 5. 点击“游戏悬浮窗”可在游戏上方显示地图。保持网页与本地采集开启。
+   可选手机同步：双击 phone-map/start.cmd，在同一可信局域网用手机扫码。请勿分享二维码，用完在同步窗口按 Ctrl+C 停止。
 6. 拖动悬浮窗标题栏移动，拖动边缘或右下角等比例缩放，大小和位置自动记忆；− / + 调整透明度；Alt+Shift+M 切换鼠标穿透；Alt+Shift+H 隐藏/显示。
    Alt+Shift+↑ 增加不透明度，Alt+Shift+↓ 增加透明度。“游戏悬浮窗”下展开“快捷键设置”，可修改四项组合，保存后实时生效并记忆。组合被占用时提示冲突并保留原来的可用快捷键；支持恢复默认。
 7. 用完后双击“退出助手.exe”，退出本机当前桌面会话内所有目录、所有版本的助手后台、本地采集与悬浮窗，释放相关端口；无需从原目录退出。不批量结束其他 Python 程序。使用旧版浏览器分享时，请同时关闭旧版标签页或点“停止共享”。
